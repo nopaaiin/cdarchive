@@ -39,23 +39,8 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:var(-
  #st{position:fixed;inset:0;pointer-events:none;color:var(--ink);font-kerning:normal;-webkit-font-smoothing:antialiased}
 #st .l{position:absolute;left:0;top:0;white-space:pre;will-change:transform}
 .frame{position:fixed;inset:10px;border:1px solid var(--ink);pointer-events:none}
-#qrScene{position:fixed;inset:26px;display:grid;place-items:center;pointer-events:none;
-  visibility:hidden;opacity:0;transition:opacity .2s ease}
-#qrScene.active{visibility:visible;opacity:1}
-.qr-layout{display:grid;align-items:center;grid-template-columns:2fr 3fr;
-  width:min(100%,1080px);gap:clamp(20px,5vw,80px)}
-#qrSpace{width:min(100%,340px,54vh);aspect-ratio:1;justify-self:center}
-.qr-video{width:min(100%,140vh);justify-self:center}
-.qr-player{position:relative;aspect-ratio:16/9;border:1px solid var(--ink);background:var(--paper)}
-.qr-player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.qr-video a{display:inline-block;margin-top:8px;color:var(--ink);text-underline-offset:3px}
-#qrScene.active .qr-video{pointer-events:auto}
-@media (max-aspect-ratio:1/1){
-  .qr-layout{grid-template-columns:1fr;gap:clamp(24px,5vh,44px)}
-  #qrSpace{width:min(72vw,37vh,320px)}
-  .qr-video{width:min(100%,65vh,600px)}
-}
-@media (prefers-reduced-motion:reduce){#qrScene{transition:none}}
+#film{position:fixed;inset:0;z-index:1;background:#000;opacity:0;pointer-events:none}
+#film iframe{display:block;width:100%;height:100%;border:0}
 /* 크레딧은 도면 위에 글자만 놓고, 스와이프는 계속 캔버스가 받는다. */
 #credits{position:fixed;inset:24px;display:grid;place-content:center;pointer-events:none;
   font:clamp(13px,min(4vw,4vh),19px)/1.7 var(--sans);color:var(--ink);word-break:keep-all}
@@ -96,7 +81,7 @@ body.open .pobg{opacity:.82;pointer-events:auto}
   opacity:0;pointer-events:none;transform:translateY(12px);transition:opacity .5s cubic-bezier(.45,0,.2,1),transform .6s cubic-bezier(.45,0,.2,1);
   -webkit-user-select:text;user-select:text}
 .po.on{opacity:1;pointer-events:auto;transform:none}
-body.qr .po,body.qr .pobg{opacity:0;pointer-events:none}
+body.after-plan .po,body.after-plan .pobg{opacity:0;pointer-events:none}
 .po header{grid-area:h;display:flex;align-items:center;gap:10px;padding:0 12px;border-bottom:1px solid var(--ink)}
 .po header b{font-weight:400}
 .po header .num{margin-left:auto}
@@ -153,18 +138,10 @@ body.qr .po,body.qr .pobg{opacity:0;pointer-events:none}
 <canvas id="cv" aria-label="有人物 구조물 도면"></canvas>
 <svg id="ov" aria-hidden="true"></svg>
 <div id="st" aria-label="기조문"></div>
-<section id="qrScene" aria-label="QR과 영상" inert>
-  <div class="qr-layout">
-    <div id="qrSpace" aria-hidden="true"></div>
-    <div class="qr-video">
-      <div class="qr-player">
-        <iframe id="qrVideo" title="유인물 아카이빙" data-src="https://www.youtube-nocookie.com/embed/-Nf09b0v6SI"
-          allow="encrypted-media; picture-in-picture; web-share" allowfullscreen
-          referrerpolicy="strict-origin-when-cross-origin"></iframe>
-      </div>
-      <a href="https://www.youtube.com/watch?v=-Nf09b0v6SI" target="_blank" rel="noopener">YouTube에서 보기 ↗</a>
-    </div>
-  </div>
+<section id="film" aria-label="유인물 아카이빙" hidden>
+  <iframe id="archiveFilm" title="유인물 아카이빙"
+    data-src="https://www.youtube-nocookie.com/embed/-Nf09b0v6SI?autoplay=1&amp;mute=1&amp;playsinline=1&amp;controls=0&amp;disablekb=1&amp;loop=1&amp;playlist=-Nf09b0v6SI"
+    allow="autoplay; encrypted-media" tabindex="-1" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 </section>
 <section id="credits" aria-labelledby="creditsTitle" hidden>
   <h2 id="creditsTitle" lang="en">ART DIRECTING</h2>
@@ -194,12 +171,11 @@ body.qr .po,body.qr .pobg{opacity:0;pointer-events:none}
   </table>
 </section>
 <script src="lib/three.min.js"></script>
-<script src="lib/qrcode.js"></script>
 <script src="js/logo.js"></script>
 <script src="lib/pretext.js"></script>
 <script src="js/structure.js"></script>
-<script src="js/engine.js?v=qr-video"></script>
+<script src="js/engine.js?v=film"></script>
 <script src="js/statement.js"></script>
-<script src="js/app.js?v=qr-video"></script>
+<script src="js/app.js?v=film"></script>
 </body>
 </html>

@@ -4,20 +4,18 @@
   const css = getComputedStyle(document.documentElement);
   const colors = { ink: css.getPropertyValue('--ink').trim(), paper: css.getPropertyValue('--paper').trim() };
 
-  let data = { base: '', title: '有人物', nodes: [] };
+  let data = { title: '有人物', nodes: [] };
   try { data = await (await fetch('data/nodes.json', { cache: 'no-cache' })).json(); } catch (e) {}
   const nodes = data.nodes || [];
   const byId = new Map(nodes.map((n, i) => [n.id, i]));
-  const base = data.base || new URL(location.pathname.replace(/\/index\.html$/, '/'), location.origin).href;
 
   const E = CDEngine($('cv'), colors);
   const NA = Math.min(nodes.length, E.anchors.length);
   const NN = nodes.length;            // 판에 걸리지 않은 작품(영상 등)은 NA 뒤에 온다
 
   /* ---------- 상태 ---------- */
-  const QR_STAGE = 4, LAST_STAGE = QR_STAGE + 1;
-  const qrScene = $('qrScene'), qrVideo = $('qrVideo'), qrSpace = $('qrSpace');
-  let qrBox;
+  const FILM_STAGE = 4, LAST_STAGE = FILM_STAGE + 1;
+  const film = $('film'), filmPlayer = $('archiveFilm');
   let stage = 0, p = 0, pT = 0;
   let spin = innerWidth / innerHeight < 0.8 ? Math.PI - 0.45 : -Math.PI / 2 + 0.55, spinV = 0, spinT = null;
   let pv = 0, sv = 0, autoS = 0, idleS = 0;               // 속도, 자동 회전 속도
@@ -35,21 +33,16 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isPhone = () => innerWidth <= 600;
 
-  /* ---------- 빌드 (QR은 선택된 노드 주소) ---------- */
-  const qrText = () => base + (sel >= 0 ? '#' + nodes[sel].id : '');
+  /* ---------- 도면 해상도 ---------- */
   let built = '';
-  function rebuild(force) {
-    const q = qrText(), d = E.density(q, qrBox.size), key = [q, d.rows, d.L, d.cols, d.wC].join('|');
-    if (!force && key === built) return;
+  function rebuild() {
+    const d = E.density(), key = [d.rows, d.cols].join('|');
+    if (key === built) return;
     built = key;
-    E.build({ ...d, qr: q });
+    E.build(d);
   }
-  function resizeDrawing() {
-    E.resize();
-    const box = qrSpace.getBoundingClientRect();
-    qrBox = { x: box.left + box.width / 2, y: box.top + box.height / 2, size: box.width };
-  }
-  resizeDrawing(); rebuild(true);
+  E.resize();
+  rebuild();
 
   /* ---------- 노드 표시: 팔 끝의 작은 원. 번호는 올리거나 골랐을 때만 ---------- */
   const NS = 'http://www.w3.org/2000/svg', ov = $('ov'), marks = [];
@@ -257,7 +250,7 @@
     if (stage !== 3) go(3);
     fillPO(i); $('po').classList.add('on'); document.body.classList.add('open');
     if (!fromHash && location.hash.slice(1) !== nodes[i].id) setHash(nodes[i].id);
-    rebuild(); lastAct = performance.now();
+    lastAct = performance.now();
   }
   function deselect(keepHash) {
     if (sel < 0) return;
@@ -265,7 +258,6 @@
     for (const v of $('poM').querySelectorAll('video')) v.pause();
     $('po').classList.remove('on'); document.body.classList.remove('open');
     if (!keepHash) setHash('');
-    rebuild();
   }
   $('poX').onclick = () => deselect();
   $('poBg').onclick = () => deselect();
@@ -333,7 +325,7 @@
     if (!drag.axis && Math.hypot(tx, ty) > 8) drag.axis = Math.abs(tx) > Math.abs(ty) ? 'x' : 'y';
     if (drag.axis === 'x' && (stage === 1 || stage === 2)) { spinT = null; spinV = dx * 0.008; spin += spinV; }
     if (drag.axis === 'y') {
-      // 길게 쓸어도 평면도와 크레딧 사이에서 QR을 건너뛰지 않는다.
+      // 길게 쓸어도 평면도와 크레딧 사이에서 영상을 건너뛰지 않는다.
       const step = Math.max(-1, Math.min(1, -ty / (innerHeight * 0.5)));
       pT = Math.max(0, Math.min(LAST_STAGE, stage + step));
     }
@@ -373,13 +365,13 @@
   });
 
   let rt = 0;
-  addEventListener('resize', () => { resizeDrawing(); clearTimeout(rt); rt = setTimeout(() => rebuild(), 300); });
+  addEventListener('resize', () => { E.resize(); clearTimeout(rt); rt = setTimeout(rebuild, 300); });
 
   /* ---------- 표제란 ---------- */
   let tbKey = '';
   function updateTB() {
     if (!$('tb')) return;                                       // 표제란은 뺐다
-    const v = p < 0.5 ? '정면도' : p < 1.5 ? '기조문' : p < 2.5 ? '투시도' : p < 3.5 ? '평면도' : p < 4.5 ? 'QR' : '크레딧';
+    const v = p < 0.5 ? '정면도' : p < 1.5 ? '기조문' : p < 2.5 ? '투시도' : p < 3.5 ? '평면도' : p < 4.5 ? '영상' : '크레딧';
     const n = sel >= 0 ? nodes[sel] : null;
     const key = v + (n ? n.id : '');
     if (key === tbKey) return; tbKey = key;
@@ -387,7 +379,7 @@
   }
 
   /* ---------- 루프 ---------- */
-  let prev = performance.now(), lastFade = -1;
+  let prev = performance.now(), lastP = -1;
   function frame(now) {
     const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
     // 단계 이동: 손가락을 따라갈 때는 바로, 놓거나 스크롤하면 이지인·이지아웃
@@ -409,15 +401,20 @@
       const idleT = !reduce && sel < 0 && now - lastAct > 3000 && Math.abs(p - 2) < 0.02 && pT === 2 ? 0.05 : 0;
       idleS += (idleT - idleS) * (1 - Math.pow(0.2, dt)); spin += idleS * dt;
     }
-    // 기존 트윈을 양방향으로 사용한다. QR이 사라진 뒤 글자만 나타난다.
-    const fade = Math.max(0, Math.min(1, p - QR_STAGE));
-    if (fade !== lastFade) {
-      cv.style.opacity = Math.max(0, 1 - 2 * fade);
-      credits.hidden = fade <= 0.5;
-      credits.style.opacity = Math.max(0, 2 * fade - 1);
-      lastFade = fade;
+    // 평면도에서 영상으로 넘어간 뒤, 영상이 사라지면 크레딧이 나타난다.
+    const filmIn = Math.max(0, Math.min(1, p - (FILM_STAGE - 1)));
+    const filmOut = Math.max(0, Math.min(1, 2 * (p - FILM_STAGE)));
+    const filmOpacity = filmIn * (1 - filmOut);
+    if (p !== lastP) {
+      cv.style.opacity = 1 - filmIn;
+      film.hidden = filmOpacity === 0;
+      film.style.opacity = filmOpacity;
+      const creditOpacity = Math.max(0, Math.min(1, 2 * (p - FILM_STAGE) - 1));
+      credits.hidden = creditOpacity === 0;
+      credits.style.opacity = creditOpacity;
+      lastP = p;
     }
-    if (fade < 0.5) E.frame({ p: Math.min(p, QR_STAGE), spin, sel, hov, focus, planBox: planBox(), qrBox,
+    if (filmIn < 1) E.frame({ p: Math.min(p, FILM_STAGE - 1), spin, sel, hov, focus, planBox: planBox(),
       shiftX: 0, shiftY: 0,
       offY: Math.max(0, 1 - Math.abs(p - 1)) * (stmt ? stmt.offY() : 0),
       offX: Math.max(0, 1 - Math.abs(p - 1)) * (stmt ? stmt.offX() : 0) });   // 기조문: 구조물을 본문 가운데로
@@ -427,18 +424,19 @@
     ov.style.display = vis > 0.01 ? '' : 'none';
     document.body.style.setProperty('--go', (1 - 0.9 * vis).toFixed(3));
 
-    const qr = p > 3.5;
-    const showPlayer = p > 3.8 && fade < 0.28 && stage === QR_STAGE;
-    if (showPlayer !== qrScene.classList.contains('active')) {
-      qrScene.classList.toggle('active', showPlayer);
-      qrScene.inert = !showPlayer;
-      if (showPlayer) qrVideo.src = qrVideo.dataset.src;
-      else qrVideo.removeAttribute('src');
+    if (stage === FILM_STAGE && !filmPlayer.hasAttribute('src')) {
+      filmPlayer.src = filmPlayer.dataset.src;
+    } else if (stage !== FILM_STAGE && filmOpacity === 0 && filmPlayer.hasAttribute('src')) {
+      filmPlayer.removeAttribute('src');
     }
-    if (qr !== document.body.classList.contains('qr')) {
-      document.body.classList.toggle('qr', qr);
-      $('po').inert = qr;
-      for (const v of $('poM').querySelectorAll('video')) { if (qr) v.pause(); else { const pl = v.play(); if (pl && pl.catch) pl.catch(() => {}); } }
+    const afterPlan = p > 3.5;
+    if (afterPlan !== document.body.classList.contains('after-plan')) {
+      document.body.classList.toggle('after-plan', afterPlan);
+      $('po').inert = afterPlan;
+      for (const v of $('poM').querySelectorAll('video')) {
+        if (afterPlan) v.pause();
+        else v.play()?.catch(() => {});
+      }
     }
     if (vis > 0.01) layoutMarks(vis, plan);
     layoutAxes(plan); layoutLegend(plan);

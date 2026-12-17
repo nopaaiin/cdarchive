@@ -1,14 +1,13 @@
 /* CDARCHIVE line engine
-   세 상태를 모두 "선 토막의 집합"으로 만들고 선이 선으로 옮겨가며 바뀐다.
+   로고와 전시 구조물 사이에서 선 토막이 옮겨가며 바뀐다.
    A 정면도: 벽 로고를 가로 해칭선으로
    B 구조: 각재 = 실제 두께를 가진 선 (원근, 가까울수록 굵고 진하게)
-   C 평면도: QR 검은 칸을 가로 해칭선으로
    선은 화면에서 두께를 갖는 사각형으로 그린다 (WebGL 기본 선은 1px 고정이라).       */
 (function () {
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
-  const TW = 6.4, LH = LOGO.h / LOGO.w * TW, TY = 0.35 + LH / 2, QR_SIZE = 5.0, FOV = 30;
+  const TW = 6.4, LH = LOGO.h / LOGO.w * TW, TY = 0.35 + LH / 2, FOV = 30;
   const LOGO_BITS = (() => { const bin = atob(LOGO.b), o = new Uint8Array(LOGO.w * LOGO.h);
     for (let i = 0; i < o.length; i++) o[i] = (bin.charCodeAt(i >> 3) >> (7 - (i & 7))) & 1; return o; })();
 
@@ -61,22 +60,6 @@
     return segs;
   }
 
-  /* ---------- C: QR 해칭 ---------- */
-  function qrMake(text) { qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8']; const q = qrcode(0, 'M'); q.addData(text, 'Byte'); q.make(); return q; }
-  function qrSegs(text, L, w) {
-    const q = qrMake(text), n = q.getModuleCount(), ms = QR_SIZE / n, segs = [];
-    for (let r = 0; r < n; r++) for (let l = 0; l < L; l++) {
-      const z = (r - n / 2 + (l + 0.5) / L) * ms;
-      let c = 0;
-      while (c < n) {
-        if (q.isDark(r, c)) { const c0 = c; while (c < n && q.isDark(r, c)) c++;
-          segs.push([(c0 - n / 2) * ms, 0.01, z, (c - n / 2) * ms, 0.01, z, -1, w, 1]); }
-        else c++;
-      }
-    }
-    return segs;
-  }
-
   function order(segs, a1, a2) {
     const L = segs.length, S = Math.max(1, Math.round(Math.sqrt(L) / 2.5));
     const mid = (s, a) => (s[a] + s[a + 3]) / 2;
@@ -97,24 +80,24 @@
     const group = new THREE.Group(); scene.add(group);
     const S = structure();
 
-    const uni = { uA: { value: 0 }, uB: { value: 0 }, uSel: { value: -1 }, uHov: { value: -1 },
+    const uni = { uA: { value: 0 }, uSel: { value: -1 }, uHov: { value: -1 },
       uRes: { value: new THREE.Vector2(1, 1) }, uFocal: { value: 1 }, uDpr: { value: 1 }, uDist: { value: 20 },
       uHaloPx: { value: 1.8 }, uHaloOff: { value: 0.3 }, uLineVis: { value: 1 },
       uInk: { value: new THREE.Color(colors.ink) }, uPaper: { value: new THREE.Color(colors.paper) } };
 
     const VS = `
-        attribute vec3 aA0, aA1, aB1, aC0, aC1;      // position = aB0
-        attribute vec3 aW;                            // 두께 A(px), B(m), C(px)
+        attribute vec3 aA0, aA1, aB1;                 // position = aB0
+        attribute vec2 aW;                            // 두께 A(px), B(m)
         attribute vec2 aCorner;                       // x: 0/1 끝, y: -1/1 옆
         attribute float aRnd, aNode, aTone;
-        uniform float uA, uB, uSel, uHov, uFocal, uDpr, uDist, uHaloPx, uHaloOff;
+        uniform float uA, uSel, uHov, uFocal, uDpr, uDist, uHaloPx, uHaloOff;
         uniform vec2 uRes;
         varying float vI, vE, vW, vWd;
         float st(float p){ float t = clamp((p - aRnd*0.35)/0.65, 0.0, 1.0); return t*t*(3.0-2.0*t); }
         void main(){
-          float ta = st(uA), tb = st(uB);
+          float ta = st(uA);
           vec3 b0 = (modelMatrix*vec4(position,1.0)).xyz, b1 = (modelMatrix*vec4(aB1,1.0)).xyz;
-          vec3 p0 = mix(mix(aA0, b0, ta), aC0, tb), p1 = mix(mix(aA1, b1, ta), aC1, tb);
+          vec3 p0 = mix(aA0, b0, ta), p1 = mix(aA1, b1, ta);
           vec4 v0 = viewMatrix*vec4(p0,1.0), v1 = viewMatrix*vec4(p1,1.0);
           #ifdef HALO
             v0.z -= uHaloOff; v1.z -= uHaloOff;          // 여백은 살짝 뒤에: 붙어 있는 부재는 안 끊고, 뒤에 있는 선만 끊는다
@@ -125,11 +108,11 @@
           vec2 n = vec2(-d.y, d.x);
           vec4 c = aCorner.x < 0.5 ? c0 : c1;
           float wB = aW.y * uFocal / c.w;
-          float w = mix(mix(aW.x*uDpr, wB, ta), aW.z*uDpr, tb);
+          float w = mix(aW.x*uDpr, wB, ta);
           float wd = max(w, 1.0) + 1.0;
           #ifdef HALO
             bool lead = uSel < 0.0 || abs(aNode-uSel) < 0.5;   // 노드를 골랐을 때는 고른 팔만 다른 선을 끊는다
-            wd = lead ? wd + 2.0*uHaloPx*uDpr*ta*(1.0-tb) : 0.0;
+            wd = lead ? wd + 2.0*uHaloPx*uDpr*ta : 0.0;
           #endif
           vec2 off = n*aCorner.y*wd*0.5 + d*(aCorner.x*2.0-1.0)*min(w,3.0)*0.5;
           c.xy += off/(uRes*0.5)*c.w;
@@ -140,7 +123,7 @@
           bool isHov = uHov >= 0.0 && abs(aNode-uHov) < 0.5;
           float on = (uSel < 0.0 && uHov < 0.0) ? aTone : (isSel || isHov) ? 1.0 : (uSel < 0.0 ? aTone*0.55 : aTone*0.22);
           float fog = clamp((c.w - uDist + 4.0)/9.0, 0.0, 1.0);
-          vI = mix(1.0, on*mix(1.0, 0.3, fog), ta*(1.0-tb));
+          vI = mix(1.0, on*mix(1.0, 0.3, fog), ta);
         }`;
     const FS = `
         uniform vec3 uInk, uPaper; uniform float uLineVis; varying float vI, vE, vW, vWd;
@@ -282,21 +265,22 @@
 
     function build(o) {
       buildParticles(o.cols || 100);
-      const A = logoSegs(o.rows, o.wA || 0.75), C = qrSegs(o.qr, o.L, o.wC || 1.1), B = S.segs;
-      const N = Math.max(A.length, B.length, C.length);
-      const oA = order(A, 0, 1), oB = order(B, 0, 2), oC = order(C, 0, 2);
+      const A = logoSegs(o.rows, 0.75), B = S.segs;
+      const N = Math.max(A.length, B.length);
+      const oA = order(A, 0, 1), oB = order(B, 0, 2);
       const R = rng(3), V4 = N * 4;
       const f3 = () => new Float32Array(V4 * 3), f1 = () => new Float32Array(V4);
-      const aB0 = f3(), aB1 = f3(), aA0 = f3(), aA1 = f3(), aC0 = f3(), aC1 = f3(), aW = f3();
-      const corner = new Float32Array(V4 * 2), rnd = f1(), nd = f1(), tone = f1(), ix = new Uint32Array(N * 6);
+      const aB0 = f3(), aB1 = f3(), aA0 = f3(), aA1 = f3();
+      const aW = new Float32Array(V4 * 2), corner = new Float32Array(V4 * 2);
+      const rnd = f1(), nd = f1(), tone = f1(), ix = new Uint32Array(N * 6);
       const CORN = [[0, -1], [0, 1], [1, 1], [1, -1]];
       for (let j = 0; j < N; j++) {
-        const a = A[oA[Math.floor(j * A.length / N)]], b = B[oB[Math.floor(j * B.length / N)]], c = C[oC[Math.floor(j * C.length / N)]];
+        const a = A[oA[Math.floor(j * A.length / N)]], b = B[oB[Math.floor(j * B.length / N)]];
         const r = R();
         for (let k = 0; k < 4; k++) {
           const v = j * 4 + k, o3 = v * 3;
-          for (let q = 0; q < 3; q++) { aB0[o3 + q] = b[q]; aB1[o3 + q] = b[q + 3]; aA0[o3 + q] = a[q]; aA1[o3 + q] = a[q + 3]; aC0[o3 + q] = c[q]; aC1[o3 + q] = c[q + 3]; }
-          aW[o3] = a[7]; aW[o3 + 1] = b[7]; aW[o3 + 2] = c[7];
+          for (let q = 0; q < 3; q++) { aB0[o3 + q] = b[q]; aB1[o3 + q] = b[q + 3]; aA0[o3 + q] = a[q]; aA1[o3 + q] = a[q + 3]; }
+          aW[v * 2] = a[7]; aW[v * 2 + 1] = b[7];
           corner[v * 2] = CORN[k][0]; corner[v * 2 + 1] = CORN[k][1];
           rnd[v] = r; nd[v] = b[6]; tone[v] = b[8];
         }
@@ -304,8 +288,8 @@
       }
       const g = new THREE.BufferGeometry();
       const at = (n, arr, sz) => g.setAttribute(n, new THREE.BufferAttribute(arr, sz));
-      at('position', aB0, 3); at('aB1', aB1, 3); at('aA0', aA0, 3); at('aA1', aA1, 3); at('aC0', aC0, 3); at('aC1', aC1, 3);
-      at('aW', aW, 3); at('aCorner', corner, 2); at('aRnd', rnd, 1); at('aNode', nd, 1); at('aTone', tone, 1);
+      at('position', aB0, 3); at('aB1', aB1, 3); at('aA0', aA0, 3); at('aA1', aA1, 3);
+      at('aW', aW, 2); at('aCorner', corner, 2); at('aRnd', rnd, 1); at('aNode', nd, 1); at('aTone', tone, 1);
       g.setIndex(new THREE.BufferAttribute(ix, 1));
       meshes.forEach(m => group.remove(m)); if (meshes[0]) meshes[0].geometry.dispose();
       meshes = [new THREE.Mesh(g, matHalo), new THREE.Mesh(g, matInk)];
@@ -370,7 +354,7 @@
 
     function heights() {     // 각 보기에서 화면 세로에 들어갈 높이(m)
       const asp = innerWidth / innerHeight;
-      return { a: Math.max(TW * 1.3 / asp, LH * 2.4), b: asp < 0.8 ? Math.max(4.6 / asp, 5.4) : Math.max(8.4 / asp, 4.2), c: Math.max((QR_SIZE + 1.6) / asp, QR_SIZE + 1.6),
+      return { a: Math.max(TW * 1.3 / asp, LH * 2.4), b: asp < 0.8 ? Math.max(4.6 / asp, 5.4) : Math.max(8.4 / asp, 4.2),
         f: Math.max(4.6, 3.4 / asp), eB: 24,
         s: asp >= 1.2 ? 7.4 / Math.min(0.78, 0.52 * asp) : asp >= 0.8 ? 7.4 / 0.62 : 7.4 / (0.95 * asp),   // statement.js의 D와 맞춤   // 기조문: 구조물 지름 = 화면 높이의 62% (statement.js의 D와 맞춤)
         p: asp >= 1 ? Math.max(10.4 / asp, 4.8) : Math.max(4.8 / asp, 10.2) };   // 1기 끝 영상 벽까지 들어가게   // 평면도: 가로 화면은 구조물을 가로로, 세로 화면은 세로로
@@ -382,7 +366,7 @@
       let hp = H.p, pb = s.planBox || null;
       if (pb) { const land = innerWidth >= innerHeight, bw = pb.x1 - pb.x0, bh = pb.y1 - pb.y0;
         const sc = land ? Math.min(bw / PLAN_LEN, bh / PLAN_BRE) : Math.min(bw / PLAN_BRE, bh / PLAN_LEN); hp = innerHeight / Math.max(1, sc); }
-      uni.uA.value = Math.min(1, Math.max(0, p)); uni.uB.value = Math.min(1, Math.max(0, p - 3));
+      uni.uA.value = cl(p);
       uni.uSel.value = s.sel; uni.uHov.value = s.hov;
       group.rotation.y = s.spin; group.updateMatrixWorld();
       const v1 = Math.max(0, 1 - Math.max(0, Math.abs(p - 2.5) - 0.5) * 2.2);
@@ -390,14 +374,11 @@
       const pjOn = s.sel === pjIdx || s.hov === pjIdx, pjK = pjOn ? 1 : s.sel >= 0 ? 0.25 : 0.6;
       pjSolid.opacity = 0.9 * pjK * v1; pjDash.opacity = 0.6 * pjK * v1; pjFill.opacity = 0.75 * pjK * v1;
 
-      const qrT = cl(p - 3);
-      const qrHeight = s.qrBox?.size > 0 ? innerHeight * QR_SIZE / s.qrBox.size : H.c;
       let e, ty, h;
       if (p <= 1) { const t = cl(p); e = lerp(0, 90, t); ty = lerp(TY, 0.3, t); h = lerp(H.a, H.s, t); }
       else if (p <= 2) { const t = cl(p - 1); e = lerp(90, H.eB, t); ty = lerp(0.3, 0.8, t); h = lerp(H.s, H.b, t); }
-      else if (p <= 3) { const t = cl(p - 2); e = lerp(H.eB, 90, t); ty = lerp(0.8, 0.3, t); h = lerp(H.b, hp, t); }
-      else { e = 90; ty = lerp(0.3, 0, qrT); h = lerp(hp, qrHeight, qrT); }
-      const wp = p <= 2 ? 0 : p <= 3 ? cl(p - 2) : 1 - qrT;
+      else { const t = cl(p - 2); e = lerp(H.eB, 90, t); ty = lerp(0.8, 0.3, t); h = lerp(H.b, hp, t); }
+      const wp = cl(p - 2);
       const target = V(0, ty, 0);
       const f = 0 * s.focus;
       if (f > 0 && s.sel >= 0) {
@@ -419,10 +400,6 @@
         const dxp = (pb.x0 + pb.x1) / 2 - innerWidth / 2, dyp = (pb.y0 + pb.y1) / 2 - innerHeight / 2;
         const tx = tmp.x - dxp * px2w, tz = tmp.z, plan = V(tx, target.y, tz).addScaledVector(up, dyp * px2w);
         target.lerp(plan, wp);
-      }
-      if (s.qrBox && qrT > 0) {
-        target.x -= (s.qrBox.x - innerWidth / 2) * px2w * qrT;
-        target.addScaledVector(up, (s.qrBox.y - innerHeight / 2) * px2w * qrT);
       }
       const dist = h / 2 / Math.tan(FOV * Math.PI / 360);
       cam.position.set(target.x, target.y + dist * Math.sin(er), target.z + dist * Math.cos(er));
@@ -461,16 +438,13 @@
       return best;
     }
 
-    function density(qrText, qrSize) {
+    function density() {
       const H = heights(), dpr = renderer.getPixelRatio();
       const logoPx = LH / H.a * innerHeight * dpr;
       const rows = Math.round(Math.max(36, Math.min(160, logoPx / 3.4)));
-      const modulePx = (qrSize || QR_SIZE / H.c * innerHeight) / qrMake(qrText).getModuleCount();
-      const L = Math.round(Math.max(2, Math.min(12, modulePx * dpr / 2.6)));
-      const wC = Number((modulePx / L * 0.87).toFixed(2));
       const logoW = TW / H.a * innerHeight;                     // 로고 폭(css px)
       const cols = Math.round(Math.max(40, Math.min(130, logoW / 8.5)));
-      return { rows, L, wA: 0.75, wC, cols };
+      return { rows, cols };
     }
 
     function resize() {
