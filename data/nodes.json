@@ -1,0 +1,400 @@
+{
+ "title": "有人物",
+ "nodes": [
+  {
+   "id": "1-01",
+   "poster": "M1-A1-01",
+   "artist": "FENG BAITE 풍백특",
+   "title": "REGENERATION",
+   "size": "594 × 841 mm",
+   "material": "A1 포스터, 무광 코팅",
+   "page": "6권 p.16",
+   "media": [
+    {
+     "src": "media/b6art15_0.jpg",
+     "cap": "REGENERATION"
+    }
+   ]
+  },
+  {
+   "id": "1-02",
+   "poster": "M1-A1-02",
+   "artist": "김은수",
+   "title": "선택된 것과 버려진 것",
+   "size": "594 × 841 mm",
+   "material": "A1 포스터, 무광 코팅",
+   "page": "6권 p.08",
+   "media": [
+    {
+     "src": "media/b6art01_0.jpg",
+     "cap": "선택된 것과 버려진 것"
+    }
+   ]
+  },
+  {
+   "id": "1-03",
+   "poster": "M1-A1-03",
+   "artist": "LIU YUEN YING",
+   "title": "UNREPRODUCIBLE TRACES",
+   "size": "594 × 841 mm",
+   "material": "A1 포스터, 부분 실크스크린",
+   "page": "6권 p.15",
+   "media": [
+    {
+     "src": "media/b6art13_0.jpg",
+     "cap": "UNREPRODUCIBLE TRACES"
+    }
+   ]
+  },
+  {
+   "id": "1-04",
+   "poster": "M1-A2-04",
+   "artist": "YULINFENG",
+   "title": "내가 남긴 빛",
+   "size": "594 × 841 mm",
+   "material": "A1 포스터, 무광 코팅",
+   "page": "6권 p.08",
+   "media": [
+    {
+     "src": "media/b6art02_0.jpg",
+     "cap": "내가 남긴 빛"
+    }
+   ]
+  },
+  {
+   "id": "1-05",
+   "poster": "M1-A2-05",
+   "artist": "WANG LIANGYU",
+   "title": "소중함",
+   "size": "420 × 594 mm",
+   "material": "A2 포스터 2장",
+   "page": "6권 p.12",
+   "media": [
+    {
+     "src": "media/b6art08_0.jpg",
+     "cap": "소중함"
+    },
+    {
+     "src": "media/b6art08_1.jpg",
+     "cap": "소중함"
+    }
+   ]
+  },
+  {
+   "id": "1-06",
+   "poster": "M1-A2-06",
+   "artist": "WANG LIANGYU",
+   "title": "소중함",
+   "size": "420 × 594 mm",
+   "material": "A2 포스터 2장",
+   "page": "6권 p.12",
+   "media": [
+    {
+     "src": "media/b6art08_1.jpg",
+     "cap": "소중함"
+    },
+    {
+     "src": "media/b6art08_0.jpg",
+     "cap": "소중함"
+    }
+   ]
+  },
+  {
+   "id": "1-07",
+   "poster": "M1-A2-07",
+   "artist": "JIANG XIANING",
+   "title": "보이지 않는 소리",
+   "size": "420 × 594 mm",
+   "material": "A2 포스터 2장",
+   "page": "6권 p.14",
+   "media": [
+    {
+     "src": "media/b6art11_0.jpg",
+     "cap": "보이지 않는 소리"
+    },
+    {
+     "src": "media/b6art11_1.jpg",
+     "cap": "보이지 않는 소리"
+    }
+   ]
+  },
+  {
+   "id": "2-01",
+   "poster": "M2-A1-01",
+   "artist": "YU XINYUE",
+   "title": "WHO DECIDES?",
+   "size": "594 × 841 mm",
+   "material": "A1 포스터, 부분 UV 코팅",
+   "page": "6권 p.11",
+   "media": [
+    {
+     "src": "media/b6art07_0.jpg",
+     "cap": "WHO DECIDES?"
+    }
+   ]
+  },
+  {
+   "id": "2-02",
+   "poster": "M2-A1-02",
+   "artist": "XU GEFEI",
+   "title": "복제할 수 없는 흔적",
+   "size": "594 × 841 mm",
+   "material": "A1 포스터, 부분 UV 코팅",
+   "page": "6권 p.13",
+   "media": [
+    {
+     "src": "media/b6art09_0.jpg",
+     "cap": "복제할 수 없는 흔적"
+    }
+   ]
+  },
+  {
+   "id": "2-03",
+   "poster": "M2-A1-03",
+   "artist": "YUZIYI",
+   "title": "이미지 너머",
+   "size": "594 × 841 mm",
+   "material": "A1 포스터",
+   "page": "6권 p.10",
+   "media": [
+    {
+     "src": "media/b6art04_0.jpg",
+     "cap": "이미지 너머"
+    }
+   ]
+  },
+  {
+   "id": "2-04",
+   "poster": "M2-A2-04",
+   "artist": "TAN MING THONG",
+   "title": "시간의 결",
+   "size": "420 × 594 mm",
+   "material": "A2 포스터 3장, 무광 코팅",
+   "page": "6권 p.09",
+   "media": [
+    {
+     "src": "media/b6art03_0.jpg",
+     "cap": "시간의 결"
+    },
+    {
+     "src": "media/b6art03_1.jpg",
+     "cap": "시간의 결"
+    },
+    {
+     "src": "media/b6art03_2.jpg",
+     "cap": "시간의 결"
+    }
+   ]
+  },
+  {
+   "id": "2-05",
+   "poster": "M2-A2-05",
+   "artist": "TAN MING THONG",
+   "title": "시간의 결",
+   "size": "420 × 594 mm",
+   "material": "A2 포스터 3장, 무광 코팅",
+   "page": "6권 p.09",
+   "media": [
+    {
+     "src": "media/b6art03_1.jpg",
+     "cap": "시간의 결"
+    },
+    {
+     "src": "media/b6art03_2.jpg",
+     "cap": "시간의 결"
+    },
+    {
+     "src": "media/b6art03_0.jpg",
+     "cap": "시간의 결"
+    }
+   ]
+  },
+  {
+   "id": "2-06",
+   "poster": "M2-A2-06",
+   "artist": "TAN MING THONG",
+   "title": "시간의 결",
+   "size": "420 × 594 mm",
+   "material": "A2 포스터 3장, 무광 코팅",
+   "page": "6권 p.09",
+   "media": [
+    {
+     "src": "media/b6art03_2.jpg",
+     "cap": "시간의 결"
+    },
+    {
+     "src": "media/b6art03_0.jpg",
+     "cap": "시간의 결"
+    },
+    {
+     "src": "media/b6art03_1.jpg",
+     "cap": "시간의 결"
+    }
+   ]
+  },
+  {
+   "id": "2-07",
+   "poster": "M2-A2-07",
+   "artist": "LI JIAXIN",
+   "title": "질감의 저항",
+   "size": "420 × 594 mm",
+   "material": "A2 포스터 2장, 부분 UV 코팅",
+   "page": "6권 p.11",
+   "media": [
+    {
+     "src": "media/b6art06_0.jpg",
+     "cap": "질감의 저항"
+    },
+    {
+     "src": "media/b6art06_1.jpg",
+     "cap": "질감의 저항"
+    }
+   ]
+  },
+  {
+   "id": "2-08",
+   "poster": "M2-A2-08",
+   "artist": "LI JIAXIN",
+   "title": "질감의 저항",
+   "size": "420 × 594 mm",
+   "material": "A2 포스터 2장, 부분 UV 코팅",
+   "page": "6권 p.11",
+   "media": [
+    {
+     "src": "media/b6art06_1.jpg",
+     "cap": "질감의 저항"
+    },
+    {
+     "src": "media/b6art06_0.jpg",
+     "cap": "질감의 저항"
+    }
+   ]
+  },
+  {
+   "id": "3-01",
+   "poster": "M3-A1-01",
+   "artist": "SONGYOUZHEN",
+   "title": "흔적이 곧 원본",
+   "size": "594 × 841 mm",
+   "material": "A1 포스터",
+   "page": "6권 p.14",
+   "media": [
+    {
+     "src": "media/b6art12_0.jpg",
+     "cap": "흔적이 곧 원본"
+    }
+   ]
+  },
+  {
+   "id": "3-02",
+   "poster": "M3-A1-02",
+   "artist": "정선우",
+   "title": "Movement",
+   "size": "594 × 841 mm",
+   "material": "A1 포스터, 무광 코팅",
+   "page": "6권 p.16",
+   "media": [
+    {
+     "src": "media/b6art14_0.jpg",
+     "cap": "Movement"
+    }
+   ]
+  },
+  {
+   "id": "3-03",
+   "poster": "M3-A1-03",
+   "artist": "JIN JIAYAN 김가연",
+   "title": "영원한 흔적",
+   "size": "594 × 841 mm",
+   "material": "A1 포스터",
+   "page": "6권 p.13",
+   "media": [
+    {
+     "src": "media/b6art10_0.jpg",
+     "cap": "영원한 흔적"
+    }
+   ]
+  },
+  {
+   "id": "3-04",
+   "poster": "M3-A2-04",
+   "artist": "JIANG XIANING",
+   "title": "보이지 않는 소리",
+   "size": "420 × 594 mm",
+   "material": "A2 포스터 2장",
+   "page": "6권 p.14",
+   "media": [
+    {
+     "src": "media/b6art11_1.jpg",
+     "cap": "보이지 않는 소리"
+    },
+    {
+     "src": "media/b6art11_0.jpg",
+     "cap": "보이지 않는 소리"
+    }
+   ]
+  },
+  {
+   "id": "3-05",
+   "poster": "M3-A2-05",
+   "artist": "강세연",
+   "title": "증식: Proliferation",
+   "size": "420 × 594 mm",
+   "material": "A2 포스터 3장, 무광 코팅",
+   "page": "6권 p.18",
+   "media": [
+    {
+     "src": "media/b6art17_0.jpg",
+     "cap": "증식: Proliferation"
+    }
+   ]
+  },
+  {
+   "id": "3-06",
+   "poster": "M3-A2-06",
+   "artist": "강세연",
+   "title": "증식: Proliferation",
+   "size": "420 × 594 mm",
+   "material": "A2 포스터 3장, 무광 코팅",
+   "page": "6권 p.18",
+   "media": [
+    {
+     "src": "media/b6art17_0.jpg",
+     "cap": "증식: Proliferation"
+    }
+   ]
+  },
+  {
+   "id": "3-07",
+   "poster": "M3-A2-07",
+   "artist": "강세연",
+   "title": "증식: Proliferation",
+   "size": "420 × 594 mm",
+   "material": "A2 포스터 3장, 무광 코팅",
+   "page": "6권 p.18",
+   "media": [
+    {
+     "src": "media/b6art17_0.jpg",
+     "cap": "증식: Proliferation"
+    }
+   ]
+  },
+  {
+   "id": "V-01",
+   "poster": null,
+   "artist": "고건녕",
+   "title": "몸으로 말해요 (Charade)",
+   "size": "가변 크기",
+   "material": "싱글채널 비디오, 프로젝션",
+   "page": null,
+   "media": [
+    {
+     "type": "video",
+     "src": "media/kgn_charade.mp4",
+     "poster": "media/kgn_charade_poster.jpg",
+     "cap": "몸으로 말해요 (Charade)"
+    }
+   ]
+  }
+ ]
+}

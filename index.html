@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>有人物</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans+KR&family=Nanum+Myeongjo:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: 도면 한 장, 발주서 한 묶음. 조용하고 정확하게.
+IDEA: 전시 구조물의 설계 도면과 나무 발주표가 곧 아카이브의 목차와 서식
+PICTURE: 화면 전체가 선으로 그린 도면 (정면도, 측면도, 평면도)
+COLOUR and TYPE: 색은 미정. 종이와 먹 두 변수만. 글은 표제란과 발주표 칸에만, 숫자는 고정폭
+LAYOUT: 틀선 안에 도면, 오른쪽 아래 표제란, 노드를 열면 가운데에 발주표 (작품 크게 + 오른쪽 칸)
+*/
+:root{--paper:#ffffff;--ink:#111111;--line:rgba(17,17,17,.22);--grid:rgba(17,17,17,.045);--mute:rgba(17,17,17,.5);
+  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{height:100%;overflow:hidden}
+body{background-color:var(--paper);color:var(--ink);font:12px/1.45 var(--sans);-webkit-user-select:none;user-select:none}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:var(--go,1);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-position:10px 10px}   /* 24px 모눈 한 겹. 틀선에서 시작 */
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#ov{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#ov g{cursor:pointer}
+#ov text{font:10px var(--sans);letter-spacing:.04em;fill:var(--mute);paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round;transition:opacity .15s}
+#ov .mk{display:none}
+#ov g text.on{font-size:12px;letter-spacing:0;fill:var(--ink)}
+#ov .hit{fill:transparent}
+/* 축: 틀선 가장자리의 눈금과 작은 글자만 (선은 긋지 않는다) / 십자선은 머리카락 굵기 */
+#ov .ax,#ov .xh{pointer-events:none}
+#ov .axl,#ov .xk{stroke:var(--ink);stroke-width:1}
+#ov .axt,#ov .xt{font:11px var(--sans);letter-spacing:.04em;fill:var(--ink);stroke:none;font-variant-numeric:tabular-nums}
+#ov .xt{fill:var(--mute)}
+#ov .xl{stroke:var(--ink);stroke-width:.5;opacity:.55}
+ #st{position:fixed;inset:0;pointer-events:none;color:var(--ink);font-kerning:normal;-webkit-font-smoothing:antialiased}
+#st .l{position:absolute;left:0;top:0;white-space:pre;will-change:transform}
+.frame{position:fixed;inset:10px;border:1px solid var(--ink);pointer-events:none}
+#qrScene{position:fixed;inset:26px;display:grid;place-items:center;pointer-events:none;
+  visibility:hidden;opacity:0;transition:opacity .2s ease}
+#qrScene.active{visibility:visible;opacity:1}
+.qr-layout{display:grid;align-items:center;grid-template-columns:2fr 3fr;
+  width:min(100%,1080px);gap:clamp(20px,5vw,80px)}
+#qrSpace{width:min(100%,340px,54vh);aspect-ratio:1;justify-self:center}
+.qr-video{width:min(100%,140vh);justify-self:center}
+.qr-player{position:relative;aspect-ratio:16/9;border:1px solid var(--ink);background:var(--paper)}
+.qr-player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.qr-video a{display:inline-block;margin-top:8px;color:var(--ink);text-underline-offset:3px}
+#qrScene.active .qr-video{pointer-events:auto}
+@media (max-aspect-ratio:1/1){
+  .qr-layout{grid-template-columns:1fr;gap:clamp(24px,5vh,44px)}
+  #qrSpace{width:min(72vw,37vh,320px)}
+  .qr-video{width:min(100%,65vh,600px)}
+}
+@media (prefers-reduced-motion:reduce){#qrScene{transition:none}}
+/* 크레딧은 도면 위에 글자만 놓고, 스와이프는 계속 캔버스가 받는다. */
+#credits{position:fixed;inset:24px;display:grid;place-content:center;pointer-events:none;
+  font:clamp(13px,min(4vw,4vh),19px)/1.7 var(--sans);color:var(--ink);word-break:keep-all}
+#credits[hidden]{display:none}
+#credits h2{font-size:1.22em;font-weight:600;line-height:1.3;margin-bottom:1em}
+#credits dl{display:grid;grid-template-columns:max-content auto;column-gap:clamp(14px,4vw,48px)}
+#credits dd{word-spacing:.22em}
+@media (max-width:319px){
+  #credits dl{grid-template-columns:1fr}
+  #credits dd:not(:last-child){margin-bottom:.6em}
+}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible{outline:1px solid var(--ink);outline-offset:2px}
+
+/* 범례: 축 눈금 아래 매달린 작은 목록 */
+.lg{position:fixed;inset:0;pointer-events:none}
+.lg .lc{position:absolute;left:0;top:0;display:flex;flex-direction:column}
+.lg .lr{display:flex;gap:10px;height:18px;line-height:18px;font:11px var(--sans);letter-spacing:.02em;color:var(--ink);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.lg .lr .n{color:var(--mute);width:16px;flex:none;font-variant-numeric:tabular-nums}
+.lg .lr .a{overflow:hidden;text-overflow:ellipsis}
+.lg .lr:hover .a{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.lg .lr:focus-visible{outline:1px solid var(--ink);outline-offset:1px}
+@media (max-width:600px){.lg{display:none}}
+
+/* 표제란: 값만 */
+.tb{position:fixed;right:22px;bottom:22px;min-width:180px;background:var(--paper);border:1px solid var(--ink);cursor:pointer;transition:opacity .3s}
+.tb>span{display:block;padding:5px 10px;border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb>span:first-child{border-top:0;color:var(--mute)}
+/* 발주표: 가운데 한 장. 왼쪽 작품, 오른쪽 칸 */
+body.open .tb{opacity:0;pointer-events:none}
+.pobg{position:fixed;inset:0;background:var(--paper);opacity:0;pointer-events:none;transition:opacity .5s cubic-bezier(.45,0,.2,1)}
+body.open .pobg{opacity:.82;pointer-events:auto}
+.po{position:fixed;z-index:2;left:34px;top:34px;width:720px;height:480px;   /* 자리와 크기는 app.js가 24px 모눈에 맞춘다 */
+  background:var(--paper);
+  border:1px solid var(--ink);display:grid;grid-template-columns:minmax(0,1fr) 288px;
+  grid-template-rows:48px minmax(0,1fr) 48px;grid-template-areas:"h h" "m t" "m f";
+  opacity:0;pointer-events:none;transform:translateY(12px);transition:opacity .5s cubic-bezier(.45,0,.2,1),transform .6s cubic-bezier(.45,0,.2,1);
+  -webkit-user-select:text;user-select:text}
+.po.on{opacity:1;pointer-events:auto;transform:none}
+body.qr .po,body.qr .pobg{opacity:0;pointer-events:none}
+.po header{grid-area:h;display:flex;align-items:center;gap:10px;padding:0 12px;border-bottom:1px solid var(--ink)}
+.po header b{font-weight:400}
+.po header .num{margin-left:auto}
+.po header button{width:32px;height:32px;font-size:18px;line-height:1}
+.po .tw{grid-area:t;border-left:1px solid var(--ink);overflow:auto}
+.f{width:100%;border-collapse:collapse}
+.f{margin-top:12px}
+.f th,.f td{padding:0 12px;height:24px;line-height:23px;text-align:left;vertical-align:top}   /* 한 줄 = 모눈 한 칸. 라벨 + 밑줄 */
+.f th{width:72px;font-weight:400;color:var(--mute)}
+.f td{border-bottom:1px solid var(--line)}
+.media{grid-area:m;display:flex;flex-direction:column;gap:24px;padding:24px;min-height:0}
+.media .main{flex:1;min-height:0;margin:0;display:flex;align-items:center;justify-content:center}
+.media .main img,.media .main video{max-width:100%;max-height:100%;width:auto;height:auto;display:block}
+.media .main video{width:100%;height:100%;object-fit:contain}
+.media .th{display:flex;gap:24px;flex:none}
+.media .th button{width:48px;height:48px;background:var(--paper);border:0;border-bottom:1px solid transparent;padding:3px;opacity:.4}
+.media .th button.on{border-color:var(--ink);opacity:1}
+.media .th img{width:100%;height:100%;object-fit:contain;display:block}
+.media .x{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.media svg{width:100%;height:100%;display:block}
+.media svg *{fill:none;stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke}
+.po footer{grid-area:f;display:flex;justify-content:space-between;border-top:1px solid var(--ink);border-left:1px solid var(--ink)}
+.po footer button{min-width:48px;min-height:47px;font-family:var(--mono)}
+
+/* 거래명세서 */
+.ls{position:fixed;inset:22px;z-index:3;background:var(--paper);border:1px solid var(--ink);overflow:auto;display:none;-webkit-user-select:text;user-select:text}
+.ls.on{display:block}
+.ls header{display:flex;align-items:center;padding:12px 14px;border-bottom:1px solid var(--ink);position:sticky;top:0;background:var(--paper)}
+.ls header b{font-weight:400}
+.ls header button{margin-left:auto;width:32px;height:32px;font-size:18px}
+.lt{width:100%;border-collapse:collapse}
+.lt th,.lt td{border-bottom:1px solid var(--line);padding:8px 14px;text-align:left;white-space:nowrap}
+.lt td+td,.lt th+th{border-left:1px solid var(--line)}
+.lt thead th{font-weight:400;color:var(--mute);position:sticky;top:57px;background:var(--paper);border-bottom:1px solid var(--ink)}
+.lt thead button{text-decoration:underline dotted;text-underline-offset:3px}
+.lt tbody tr{cursor:pointer}
+.lt tbody tr:hover td{background:var(--grid)}
+.lt .r{text-align:right}
+.lt tr.grp td{border-top:1px solid var(--ink)}
+
+@media (max-width:600px){
+  .tb{right:16px;bottom:16px;min-width:150px}
+  .po{overflow:auto;grid-template-columns:minmax(0,1fr);grid-template-areas:"h" "m" "t" "f"}
+  .po .tw{border-left:0;border-top:1px solid var(--ink);overflow:visible}
+  .po footer{border-left:0;position:sticky;bottom:0;background:var(--paper)}
+  .media{padding:24px}
+  .ls{inset:16px}
+  .lt .opt{display:none}
+}
+@media (prefers-reduced-motion:reduce){.po,.pobg{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="有人物 구조물 도면"></canvas>
+<svg id="ov" aria-hidden="true"></svg>
+<div id="st" aria-label="기조문"></div>
+<section id="qrScene" aria-label="QR과 영상" inert>
+  <div class="qr-layout">
+    <div id="qrSpace" aria-hidden="true"></div>
+    <div class="qr-video">
+      <div class="qr-player">
+        <iframe id="qrVideo" title="유인물 아카이빙" data-src="https://www.youtube-nocookie.com/embed/-Nf09b0v6SI"
+          allow="encrypted-media; picture-in-picture; web-share" allowfullscreen
+          referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </div>
+      <a href="https://www.youtube.com/watch?v=-Nf09b0v6SI" target="_blank" rel="noopener">YouTube에서 보기 ↗</a>
+    </div>
+  </div>
+</section>
+<section id="credits" aria-labelledby="creditsTitle" hidden>
+  <h2 id="creditsTitle" lang="en">ART DIRECTING</h2>
+  <dl>
+    <dt lang="en">Planning</dt><dd>김관우 정진서 정준용</dd>
+    <dt lang="en">Visual</dt><dd>이효우 고건녕</dd>
+    <dt lang="en">Spatial Designer</dt><dd>박우경 원민호 한정인</dd>
+    <dt lang="en">Sound Designer</dt><dd>백승민</dd>
+  </dl>
+</section>
+<div class="frame"></div>
+<nav class="lg" id="lg" aria-label="모듈별 작품"></nav>
+
+<div class="pobg" id="poBg"></div>
+<aside class="po" id="po" aria-label="발주표">
+  <header><span class="num" id="poId"></span><button id="poX" aria-label="닫기">×</button></header>
+  <div class="media" id="poM"></div>
+  <div class="tw"><table class="f"><tbody id="poT"></tbody></table></div>
+  <footer><button id="prev" aria-label="이전">←</button><button id="next" aria-label="다음">→</button></footer>
+</aside>
+
+<section class="ls" id="ls" aria-label="거래명세서">
+  <header><b>명세서</b><button id="lsX" aria-label="닫기">×</button></header>
+  <table class="lt">
+    <thead><tr><th>품번</th><th class="opt">위치</th><th>작가</th><th>작품명</th><th class="opt">규격</th><th class="r">쪽</th></tr></thead>
+    <tbody id="lsT"></tbody>
+  </table>
+</section>
+<script src="lib/three.min.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="js/logo.js"></script>
+<script src="lib/pretext.js"></script>
+<script src="js/structure.js"></script>
+<script src="js/engine.js?v=qr-video"></script>
+<script src="js/statement.js"></script>
+<script src="js/app.js?v=qr-video"></script>
+</body>
+</html>
