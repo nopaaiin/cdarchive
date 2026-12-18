@@ -15,7 +15,8 @@
 
   /* ---------- 상태 ---------- */
   const FILM_STAGE = 4, LAST_STAGE = FILM_STAGE + 1;
-  const film = $('film'), filmPlayer = $('archiveFilm');
+  const film = $('film'), filmSound = $('filmSound'), filmNav = $('filmNav');
+  let closeFilm = null, youtubeApi = null;
   let stage = 0, p = 0, pT = 0;
   let spin = innerWidth / innerHeight < 0.8 ? Math.PI - 0.45 : -Math.PI / 2 + 0.55, spinV = 0, spinT = null;
   let pv = 0, sv = 0, autoS = 0, idleS = 0;               // 속도, 자동 회전 속도
@@ -184,6 +185,13 @@
   }
 
   /* ---------- 발주표 ---------- */
+  function playArtworkVideo(video) {
+    video.play().catch(error => {
+      if (error.name !== 'NotAllowedError' || video.muted || !video.isConnected || sel < 0 || stage !== 3) return;
+      video.muted = true;
+      video.play().catch(() => {});
+    });
+  }
   const dash = v => (v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length)) ? '—' : v;
   function xbox() {
     const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 40 30'); s.setAttribute('preserveAspectRatio', 'none');
@@ -210,9 +218,9 @@
         if (it.type === 'video') {
           const v = document.createElement('video');
           v.src = it.src; if (it.poster) v.poster = it.poster;
-          v.controls = true; v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'metadata';
-          v.setAttribute('playsinline', ''); v.setAttribute('aria-label', it.cap || '');
-          main.append(v); const pl = v.play(); if (pl && pl.catch) pl.catch(() => {});
+          v.controls = true; v.loop = true; v.playsInline = true; v.preload = 'metadata';
+          v.setAttribute('aria-label', it.cap || '');
+          main.append(v); playArtworkVideo(v);
         } else {
           const img = document.createElement('img'); img.src = it.src; img.alt = it.cap || ''; main.append(img);
         }
@@ -308,8 +316,81 @@
   }
   function go(n) {
     stage = Math.max(0, Math.min(LAST_STAGE, n)); pT = stage; lastAct = performance.now();
+    film.inert = stage !== FILM_STAGE;
     if (stage <= 2) deselect();
     if (stage >= 3) spinT = planSpin(spin); else if (stage === 2) spinT = viewSpin(spin);
+  }
+  $('filmBack').onclick = () => go(FILM_STAGE - 1);
+  $('filmNext').onclick = () => go(FILM_STAGE + 1);
+
+  function openFilm() {
+    const iframe = $('archiveFilm').content.firstElementChild.cloneNode(true);
+    const src = new URL(iframe.dataset.src);
+    src.searchParams.set('origin', location.origin);
+    iframe.src = src.href;
+    film.prepend(iframe);
+    let player, mutedFallback = false;
+
+    function enablePlayerControls() {
+      filmSound.hidden = true;
+      filmNav.hidden = false;
+      film.classList.add('interactive');
+      iframe.tabIndex = 0;
+    }
+
+    if (!youtubeApi) {
+      youtubeApi = new Promise(resolve => {
+        window.onYouTubeIframeAPIReady = () => resolve(window.YT);
+        const script = document.createElement('script');
+        script.src = 'https://www.youtube.com/iframe_api';
+        script.onerror = () => resolve(null);
+        document.head.append(script);
+      });
+    }
+    youtubeApi.then(api => {
+      if (!iframe.isConnected) return;
+      if (!api) {
+        src.searchParams.set('autoplay', '1');
+        iframe.src = src.href;
+        enablePlayerControls();
+        return;
+      }
+      player = new api.Player(iframe, {
+        events: {
+          onReady: ({ target }) => {
+            if (!iframe.isConnected) return;
+            target.unMute();
+            target.playVideo();
+          },
+          onAutoplayBlocked: ({ target }) => {
+            if (!iframe.isConnected || film.classList.contains('interactive')) return;
+            if (mutedFallback) {
+              enablePlayerControls();
+              return;
+            }
+            mutedFallback = true;
+            filmSound.hidden = false;
+            target.mute();
+            target.playVideo();
+          }
+        }
+      });
+    });
+    filmSound.onclick = () => {
+      // 일부 브라우저에서는 YouTube 플레이어를 직접 눌러야 소리가 켜진다.
+      enablePlayerControls();
+      iframe.focus();
+      player.unMute();
+      player.playVideo();
+    };
+    closeFilm = () => {
+      player?.destroy();
+      iframe.remove();
+      film.classList.remove('interactive');
+      filmSound.hidden = filmNav.hidden = true;
+      filmSound.onclick = null;
+      closeFilm = null;
+    };
   }
 
   const cv = $('cv'), credits = $('credits');
@@ -355,6 +436,7 @@
   }, { passive: false });
 
   addEventListener('keydown', e => {
+    if (e.target.closest?.('#film button')) return;
     if (e.key === 'Escape') { if ($('ls').classList.contains('on')) showList(false); else deselect(); return; }
     if ($('ls').classList.contains('on')) return;
     if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') { go(stage + 1); e.preventDefault(); }
@@ -424,18 +506,15 @@
     ov.style.display = vis > 0.01 ? '' : 'none';
     document.body.style.setProperty('--go', (1 - 0.9 * vis).toFixed(3));
 
-    if (stage === FILM_STAGE && !filmPlayer.hasAttribute('src')) {
-      filmPlayer.src = filmPlayer.dataset.src;
-    } else if (stage !== FILM_STAGE && filmOpacity === 0 && filmPlayer.hasAttribute('src')) {
-      filmPlayer.removeAttribute('src');
-    }
+    if (stage === FILM_STAGE && !closeFilm) openFilm();
+    else if (stage !== FILM_STAGE && filmOpacity === 0) closeFilm?.();
     const afterPlan = p > 3.5;
     if (afterPlan !== document.body.classList.contains('after-plan')) {
       document.body.classList.toggle('after-plan', afterPlan);
       $('po').inert = afterPlan;
       for (const v of $('poM').querySelectorAll('video')) {
         if (afterPlan) v.pause();
-        else v.play()?.catch(() => {});
+        else if (sel >= 0) playArtworkVideo(v);
       }
     }
     if (vis > 0.01) layoutMarks(vis, plan);
